@@ -31,6 +31,10 @@ def create_app(config=Config):
             resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         return resp
 
+    @app.get("/")
+    def index():
+        return app.send_static_file("index.html")
+
     @app.get("/health")
     def health():
         return {"ok": True, "demo": True}

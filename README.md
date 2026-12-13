@@ -5,7 +5,7 @@ the payment screen shows a placeholder address and a QR that encodes plain text,
 only changes demo numbers. Please keep the "Demo" labels in the UI and in the bot messages.
 
 ```
-frontend/index.html   single-file mini app (works offline in demo mode, or talks to the backend)
+backend/app/static/index.html   single-file (served by the backend at /) mini app (works offline in demo mode, or talks to the backend)
 backend/              Flask API + Telegram bot webhook
   app/config.py         game rules and settings (env-driven)
   app/models.py         SQLAlchemy models (users, referrals, orders, history, ...)
@@ -28,8 +28,8 @@ gunicorn wsgi:app             # or: flask --app wsgi run
 ```
 
 ## Connect everything
-1. Host `frontend/index.html` (e.g. GitHub Pages) and the backend (Render, Railway, PythonAnywhere, a VPS...).
-2. In `frontend/index.html` set `window.TONFI_API="https://your-backend.example.com"` (top of the file).
+1. Deploy the backend; it also serves the mini app at `/`. Set `WEBAPP_URL` to the backend URL (the old GitHub Pages option needs `TONFI_API` set to the backend URL in `index.html`). Backend (Render, Railway, PythonAnywhere, a VPS...).
+2. If you host the front elsewhere, in `index.html` set `window.TONFI_API="https://your-backend.example.com"` (top of the file).
    Leave it empty to run the pure offline demo.
 3. Create the bot in @BotFather, put the token in `BOT_TOKEN`, set `WEBAPP_URL` to the hosted front-end URL.
 4. Register the webhook: `flask --app wsgi set-webhook https://your-backend.example.com`.
