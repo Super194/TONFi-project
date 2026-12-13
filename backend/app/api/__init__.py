@@ -20,10 +20,13 @@ def authed(fn):
             tg = {"id": int(dev), "first_name": f"Dev{dev}"}
             start_param = (request.get_json(silent=True) or {}).get("start_param", "")
         else:
+            init = request.headers.get("X-Telegram-Init-Data", "")
             try:
-                data = validate_init_data(request.headers.get("X-Telegram-Init-Data", ""), cfg["BOT_TOKEN"], cfg["AUTH_MAX_AGE"])
-            except (ValueError, KeyError, json.JSONDecodeError):
-                raise GameError("Unauthorized", 401)
+                data = validate_init_data(init, cfg["BOT_TOKEN"], cfg["AUTH_MAX_AGE"])
+            except (ValueError, KeyError, json.JSONDecodeError) as e:
+                reason = str(e) if isinstance(e, ValueError) else type(e).__name__
+                current_app.logger.warning("auth rejected: %s (initData length %d)", reason, len(init))
+                raise GameError(f"Unauthorized: {reason}", 401)
             tg, start_param = data["user"], data["start_param"]
         g.user = users.get_or_create(tg, start_param)
         return fn(*args, **kwargs)
