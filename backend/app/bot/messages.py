@@ -7,7 +7,7 @@ WELCOME = (
     "Don't miss the opportunity to increase your income and strive for financial independence with us! ⚡️💰🚀\n\n"
     "Tap Start App 👇"
 )
-INFO_URL = "https://telegra.ph/TONFi-Information-12-13"
+INFO_URL = "https://telegra.ph/FAQ-Information---TONIFi-App-12-13"
 PROOF_URL = "https://t.me/TonFiPayment"
 
 
