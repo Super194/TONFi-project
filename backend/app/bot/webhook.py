@@ -25,5 +25,5 @@ def webhook(secret):
     query = update.get("callback_query")
     if query and query.get("data") == "info" and cfg["BOT_TOKEN"] and not cfg["TESTING"]:
         telegram.call(cfg["BOT_TOKEN"], "answerCallbackQuery", {"callback_query_id": query["id"]})
-        telegram.send_message(cfg["BOT_TOKEN"], query["from"]["id"], messages.INFO)
+        telegram.send_message(cfg["BOT_TOKEN"], query["from"]["id"], messages.INFO_URL)
     return {"ok": True}
