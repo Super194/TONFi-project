@@ -25,7 +25,7 @@ class User(db.Model):
 class Transaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.BigInteger, db.ForeignKey("user.id"), index=True, nullable=False)
-    kind = db.Column(db.String(16), nullable=False)  # deposit | withdrawal (demo records only)
+    kind = db.Column(db.String(16), nullable=False)  # deposit | withdrawal | bonus (demo records only)
     amount = db.Column(db.Float, nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 

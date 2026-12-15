@@ -1,6 +1,6 @@
 from ..errors import GameError
 from ..extensions import db
-from ..models import ContentSubmission, MissionCompletion
+from ..models import ContentSubmission, MissionCompletion, Transaction
 from . import mining
 
 CATALOG = {  # key: (GRAM, GH/s); "Boost Mining Power" in the UI is only a shortcut to the Boost dialog
@@ -17,6 +17,8 @@ def complete(user, key):
     gram, ghs = CATALOG[key]
     db.session.add(MissionCompletion(user_id=user.id, mission_key=key))
     user.balance += gram
+    if gram:
+        db.session.add(Transaction(user_id=user.id, kind="bonus", amount=gram))
     if ghs:
         mining.add_power(user, ghs)
 
