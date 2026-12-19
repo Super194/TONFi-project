@@ -175,4 +175,19 @@ def test_post_parsing():
     text, out, button = post.parse(raw, [{"type": "bold", "offset": 12, "length": 2}])
     assert (text, button) == ("Win 🐸 big", "Open")
     assert out == [{"type": "bold", "offset": 4, "length": 2}]
-    assert post.parse("hello", None) is None
+    assert post.parse("   ", None) is None
+
+
+def test_post_plain_and_state(client, app):
+    from app.bot import post
+    from app.models import BotState
+
+    assert post.parse_plain("Hello **x**", None) == ("Hello **x**", [], "Открыть")
+    assert post.parse_plain("Hello\n[Играть]", None) == ("Hello", [], "Играть")
+    adm = lambda t: {"message": {"text": t, "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
+    client.post("/bot/webhook/change-me", json=adm("/post"))
+    with app.app_context():
+        assert BotState.query.get("awaiting_post")
+    client.post("/bot/webhook/change-me", json=adm("my post"))
+    with app.app_context():
+        assert BotState.query.get("awaiting_post") is None

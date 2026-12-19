@@ -4,7 +4,7 @@ import os
 from flask import abort, current_app, request
 
 from ..extensions import db
-from ..models import Transaction, User
+from ..models import BotState, Transaction, User
 from ..services import users
 from . import bp, messages, post, telegram
 
@@ -38,11 +38,15 @@ def webhook(secret):
                 db.session.add(Transaction(user_id=user.id, kind="bonus", amount=amount))
             db.session.commit()
     elif sender == ADMIN_ID and cmd == "/post":
+        db.session.merge(BotState(key="awaiting_post", value="1"))
+        db.session.commit()
         if cfg["BOT_TOKEN"] and not cfg["TESTING"]:
             telegram.send_message(cfg["BOT_TOKEN"], message["chat"]["id"], post.HELP)
-    elif sender == ADMIN_ID and post.parse(text, message.get("entities") or message.get("caption_entities")):
+    elif sender == ADMIN_ID and not cmd.startswith("/") and BotState.query.get("awaiting_post"):
+        BotState.query.filter_by(key="awaiting_post").delete()
+        db.session.commit()
         parsed = post.parse(text, message.get("entities") or message.get("caption_entities"))
-        if cfg["BOT_TOKEN"] and not cfg["TESTING"]:
+        if parsed and cfg["BOT_TOKEN"] and not cfg["TESTING"]:
             post.start_broadcast(current_app._get_current_object(), cfg["BOT_TOKEN"], cfg["WEBAPP_URL"], message, parsed, message["chat"]["id"])
     elif text.startswith("/start") and message.get("from"):
         parts = text.split(maxsplit=1)
