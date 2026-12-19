@@ -168,6 +168,19 @@ def test_admin_stat_and_silent_send(client):
     assert client.post("/bot/webhook/change-me", json=stat).status_code == 200
 
 
+def test_stat_funnel(client, app):
+    from app.bot.webhook import stats
+
+    post(client, "/auth", uid=1)  # opens the mini app
+    start = lambda uid: {"message": {"text": "/start", "chat": {"id": uid}, "from": {"id": uid}}}
+    client.post("/bot/webhook/change-me", json=start(1))
+    client.post("/bot/webhook/change-me", json=start(2))  # only pressed Start
+    with app.app_context():
+        out = stats()
+    assert "Users in DB: 2" in out and "Pressed Start in bot: 2" in out
+    assert "Opened mini app: 1" in out and "never opened app: 1" in out
+
+
 def test_post_parsing():
     from app.bot import post
 
