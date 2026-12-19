@@ -166,3 +166,13 @@ def test_admin_stat_and_silent_send(client):
     assert post(client, "/auth", uid=2).get_json()["state"]["balance"] == before + 2.5
     stat = {"message": {"text": "/stat", "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
     assert client.post("/bot/webhook/change-me", json=stat).status_code == 200
+
+
+def test_post_parsing():
+    from app.bot import post
+
+    raw = '{text: "Win 🐸 big"}\n{button: "Open"}'
+    text, out, button = post.parse(raw, [{"type": "bold", "offset": 12, "length": 2}])
+    assert (text, button) == ("Win 🐸 big", "Open")
+    assert out == [{"type": "bold", "offset": 4, "length": 2}]
+    assert post.parse("hello", None) is None
