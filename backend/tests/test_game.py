@@ -182,7 +182,7 @@ def test_post_plain_and_state(client, app):
     from app.bot import post
     from app.models import BotState
 
-    assert post.parse_plain("Hello **x**", None) == ("Hello **x**", [], "Открыть")
+    assert post.parse_plain("Hello **x**", None) == ("Hello **x**", [], "Open")
     assert post.parse_plain("Hello\n[Играть]", None) == ("Hello", [], "Играть")
     adm = lambda t: {"message": {"text": t, "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
     client.post("/bot/webhook/change-me", json=adm("/post"))
