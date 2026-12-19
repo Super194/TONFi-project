@@ -62,3 +62,8 @@ class ContentSubmission(db.Model):
     tier = db.Column(db.Integer, nullable=False)
     status = db.Column(db.String(24), default="demo_pending", nullable=False)  # never pays out
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class BotState(db.Model):
+    key = db.Column(db.String(32), primary_key=True)
+    value = db.Column(db.String(64), nullable=False)
