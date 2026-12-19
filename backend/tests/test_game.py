@@ -152,3 +152,17 @@ def test_rate_endpoint_caches_and_survives_errors(client, monkeypatch):
     assert client.get("/api/rate").get_json()["usd"] == 0.9  # last known value
     rate._cache.update(usd=None, ts=0.0)
     assert client.get("/api/rate").status_code == 503
+
+
+def test_admin_stat_and_silent_send(client):
+    post(client, "/auth", uid=1)
+    post(client, "/auth", uid=2)
+    adm = {"message": {"text": "/send 2.5", "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
+    other = {"message": {"text": "/send 100", "chat": {"id": 2}, "from": {"id": 2}}}
+    assert client.post("/bot/webhook/change-me", json=other).status_code == 200
+    before = post(client, "/auth", uid=1).get_json()["state"]["balance"]
+    assert client.post("/bot/webhook/change-me", json=adm).status_code == 200
+    assert post(client, "/auth", uid=1).get_json()["state"]["balance"] == before + 2.5
+    assert post(client, "/auth", uid=2).get_json()["state"]["balance"] == before + 2.5
+    stat = {"message": {"text": "/stat", "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
+    assert client.post("/bot/webhook/change-me", json=stat).status_code == 200
