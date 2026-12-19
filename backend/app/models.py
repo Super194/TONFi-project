@@ -62,3 +62,9 @@ class ContentSubmission(db.Model):
     tier = db.Column(db.Integer, nullable=False)
     status = db.Column(db.String(24), default="demo_pending", nullable=False)  # never pays out
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class Seen(db.Model):
+    """Where a user has been seen: pressed /start in the bot ("bot") or opened the mini app ("app")."""
+    user_id = db.Column(db.BigInteger, db.ForeignKey("user.id"), primary_key=True)
+    kind = db.Column(db.String(8), primary_key=True)

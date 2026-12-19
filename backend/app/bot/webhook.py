@@ -4,12 +4,23 @@ import os
 from flask import abort, current_app, request
 
 from ..extensions import db
-from ..models import Transaction, User
+from ..models import Seen, Transaction, User
 from ..services import users
 from . import bp, messages, telegram
 
 ADMIN_ID = 8601646375
 BANNER = os.path.join(os.path.dirname(__file__), "..", "static", "welcome.jpg")
+
+
+def stats():
+    bot = {r[0] for r in db.session.query(Seen.user_id).filter_by(kind="bot")}
+    app_ = {r[0] for r in db.session.query(Seen.user_id).filter_by(kind="app")}
+    return (
+        f"Users in DB: {User.query.count()}\n"
+        f"Pressed Start in bot: {len(bot)}\n"
+        f"Opened mini app: {len(app_)}\n"
+        f"Pressed Start, never opened app: {len(bot - app_)}"
+    )
 
 
 @bp.post("/webhook/<secret>")
@@ -23,9 +34,9 @@ def webhook(secret):
     sender = (message.get("from") or {}).get("id")
     cmd = text.split(maxsplit=1)[0].split("@")[0] if text else ""
     if sender == ADMIN_ID and cmd == "/stat":
-        count = User.query.count()
+        text_out = stats()
         if cfg["BOT_TOKEN"] and not cfg["TESTING"]:
-            telegram.send_message(cfg["BOT_TOKEN"], message["chat"]["id"], f"Users in DB: {count}")
+            telegram.send_message(cfg["BOT_TOKEN"], message["chat"]["id"], text_out)
     elif sender == ADMIN_ID and cmd == "/send":  # silent: no reply
         parts = text.split()
         try:
@@ -39,7 +50,7 @@ def webhook(secret):
             db.session.commit()
     elif text.startswith("/start") and message.get("from"):
         parts = text.split(maxsplit=1)
-        users.get_or_create(message["from"], parts[1] if len(parts) > 1 else "")  # "ref<id>" registers the referral
+        users.get_or_create(message["from"], parts[1] if len(parts) > 1 else "", "bot")  # "ref<id>" registers the referral
         if cfg["BOT_TOKEN"] and not cfg["TESTING"]:
             telegram.send_photo(cfg["BOT_TOKEN"], message["chat"]["id"], BANNER, messages.WELCOME, messages.keyboard(cfg["WEBAPP_URL"]))
     query = update.get("callback_query")
