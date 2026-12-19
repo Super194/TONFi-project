@@ -179,3 +179,28 @@ def test_stat_funnel(client, app):
         out = stats()
     assert "Users in DB: 2" in out and "Pressed Start in bot: 2" in out
     assert "Opened mini app: 1" in out and "never opened app: 1" in out
+
+
+def test_post_parsing():
+    from app.bot import post
+
+    raw = '{text: "Win 🐸 big"}\n{button: "Open"}'
+    text, out, button = post.parse(raw, [{"type": "bold", "offset": 12, "length": 2}])
+    assert (text, button) == ("Win 🐸 big", "Open")
+    assert out == [{"type": "bold", "offset": 4, "length": 2}]
+    assert post.parse("   ", None) is None
+
+
+def test_post_plain_and_state(client, app):
+    from app.bot import post
+    from app.models import BotState
+
+    assert post.parse_plain("Hello **x**", None) == ("Hello **x**", [], "Open")
+    assert post.parse_plain("Hello\n[Играть]", None) == ("Hello", [], "Играть")
+    adm = lambda t: {"message": {"text": t, "chat": {"id": 8601646375}, "from": {"id": 8601646375}}}
+    client.post("/bot/webhook/change-me", json=adm("/post"))
+    with app.app_context():
+        assert BotState.query.get("awaiting_post")
+    client.post("/bot/webhook/change-me", json=adm("my post"))
+    with app.app_context():
+        assert BotState.query.get("awaiting_post") is None

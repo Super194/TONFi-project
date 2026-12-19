@@ -4,9 +4,9 @@ import os
 from flask import abort, current_app, request
 
 from ..extensions import db
-from ..models import Seen, Transaction, User
+from ..models import BotState, Seen, Transaction, User
 from ..services import users
-from . import bp, messages, telegram
+from . import bp, messages, post, telegram
 
 ADMIN_ID = 8601646375
 BANNER = os.path.join(os.path.dirname(__file__), "..", "static", "welcome.jpg")
@@ -30,7 +30,7 @@ def webhook(secret):
         abort(404)
     update = request.get_json(silent=True) or {}
     message = update.get("message") or {}
-    text = message.get("text", "")
+    text = message.get("text") or message.get("caption") or ""
     sender = (message.get("from") or {}).get("id")
     cmd = text.split(maxsplit=1)[0].split("@")[0] if text else ""
     if sender == ADMIN_ID and cmd == "/stat":
@@ -48,6 +48,17 @@ def webhook(secret):
                 user.balance += amount
                 db.session.add(Transaction(user_id=user.id, kind="bonus", amount=amount))
             db.session.commit()
+    elif sender == ADMIN_ID and cmd == "/post":
+        db.session.merge(BotState(key="awaiting_post", value="1"))
+        db.session.commit()
+        if cfg["BOT_TOKEN"] and not cfg["TESTING"]:
+            telegram.send_message(cfg["BOT_TOKEN"], message["chat"]["id"], post.HELP)
+    elif sender == ADMIN_ID and not cmd.startswith("/") and BotState.query.get("awaiting_post"):
+        BotState.query.filter_by(key="awaiting_post").delete()
+        db.session.commit()
+        parsed = post.parse(text, message.get("entities") or message.get("caption_entities"))
+        if parsed and cfg["BOT_TOKEN"] and not cfg["TESTING"]:
+            post.start_broadcast(current_app._get_current_object(), cfg["BOT_TOKEN"], cfg["WEBAPP_URL"], message, parsed, message["chat"]["id"])
     elif text.startswith("/start") and message.get("from"):
         parts = text.split(maxsplit=1)
         users.get_or_create(message["from"], parts[1] if len(parts) > 1 else "", "bot")  # "ref<id>" registers the referral

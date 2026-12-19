@@ -68,3 +68,8 @@ class Seen(db.Model):
     """Where a user has been seen: pressed /start in the bot ("bot") or opened the mini app ("app")."""
     user_id = db.Column(db.BigInteger, db.ForeignKey("user.id"), primary_key=True)
     kind = db.Column(db.String(8), primary_key=True)
+
+
+class BotState(db.Model):
+    key = db.Column(db.String(32), primary_key=True)
+    value = db.Column(db.String(64), nullable=False)
